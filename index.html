@@ -1,1 +1,224 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoHydro AI - التحليل الهيدرولوجي الحقيقي للأراضي</title>
+    
+    <!-- مكتبة الخرائط المفتوحة Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <script src="https://unpkg.com"></script>
+    
+    <!-- مكتبة الرسم على الخرائط -->
+    <link rel="stylesheet" href="https://cloudflare.com" />
+    <script src="https://cloudflare.com"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --accent: #0ea5e9;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg-dark); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; }
+        
+        header {
+            background: var(--panel-bg); padding: 12px 20px; border-bottom: 1px solid #334155;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        header h1 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+        
+        .search-box { display: flex; gap: 8px; }
+        input {
+            background: #0f172a; border: 1px solid #475569; color: white;
+            padding: 8px 12px; border-radius: 6px; width: 220px;
+        }
+        button {
+            background: var(--accent); color: white; border: none; padding: 8px 16px;
+            border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        button:hover { background: #0284c7; }
+        button:disabled { background: #475569; cursor: not-allowed; }
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        #map { flex: 1; height: 100%; z-index: 1; }
+        
+        .sidebar {
+            width: 360px; background: var(--panel-bg); padding: 20px;
+            overflow-y: auto; border-right: 1px solid #334155; display: flex; flex-direction: column; gap: 15px;
+        }
+        .card {
+            background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155;
+        }
+        .card h3 { margin: 0 0 10px 0; font-size: 1rem; color: #38bdf8; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+        .stat-val { font-weight: bold; color: #e2e8f0; }
+        
+        .legend { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+        .legend-item { display: flex; align-items: center; gap: 8px; }
+        .color-box { width: 16px; height: 16px; border-radius: 4px; }
+
+        #status {
+            padding: 10px; border-radius: 6px; background: rgba(14, 165, 233, 0.15);
+            border: 1px solid var(--accent); font-size: 0.85rem; line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .main-container { flex-direction: column; }
+            .sidebar { width: 100%; height: 45%; border-right: none; border-top: 1px solid #334155; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🛰️ GeoHydro AI | مسح المياه والتضاريس الحقيقي</h1>
+    <div class="search-box">
+        <input type="text" id="coordsInput" placeholder="إحداثيات (مثال: 35.59, 45.14)">
+        <button onclick="goToLocation()">انتقال</button>
+    </div>
+</header>
+
+<div class="main-container">
+    <div id="map"></div>
+    
+    <div class="sidebar">
+        <div id="status">
+            <strong>الخطوة 1:</strong> استخدم أداة المضلع (⬠) أعلى يسار الخريطة لرسم حدود قطعة الأرض التي تريد فحصها.
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+            <button id="analyzeBtn" onclick="runRealAnalysis()" disabled style="flex: 1;">🔍 بدء المسح الحقيقي</button>
+            <button class="btn-danger" onclick="clearAll()">مسح</button>
+        </div>
+
+        <div class="card" id="resultsCard" style="display: none;">
+            <h3>📊 نتائج التحليل الجيولوجي والهيدرولوجي</h3>
+            <div class="stat-row"><span>أعلى ارتفاع بالأرض:</span> <span class="stat-val" id="maxElev">-</span></div>
+            <div class="stat-row"><span>أدنى نقطة (حوض التجمع):</span> <span class="stat-val" id="minElev">-</span></div>
+            <div class="stat-row"><span>فرق المنسوب (الانحدار):</span> <span class="stat-val" id="elevDiff">-</span></div>
+            <div class="stat-row"><span>رطوبة التربة العميقة الحالية:</span> <span class="stat-val" id="soilMoisture">-</span></div>
+            <div class="stat-row"><span>إحداثيات أفضل نقطة للحفر:</span> <span class="stat-val" id="bestPoint" style="color:#22c55e;">-</span></div>
+        </div>
+
+        <div class="card">
+            <h3>🎨 دليل ألوان الاحتمالية</h3>
+            <div class="legend">
+                <div class="legend-item"><div class="color-box" style="background: #1d4ed8;"></div> احتمالية عالية جداً (حوض تجمع مياه/وادي)</div>
+                <div class="legend-item"><div class="color-box" style="background: #0ea5e9;"></div> احتمالية متوسطة (مسار انحدار مائي)</div>
+                <div class="legend-item"><div class="color-box" style="background: #eab308;"></div> احتمالية منخفضة (أرض مستوية مرتفعة)</div>
+                <div class="legend-item"><div class="color-box" style="background: #ef4444;"></div> منطقة جافة / قمة مرتفعة (تصريف سريع)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. تهيئة الخريطة بصور الأقمار الصناعية الحقيقية من Esri (تبدأ عند إحداثيات بازيان/السليمانية)
+    const map = L.map('map').setView([35.595, 45.140], 14);
+    
+    L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+        attribution: 'Esri Satellite Imagery & Open-Meteo DEM',
+        maxZoom: 19
+    }).addTo(map);
+
+    // طبقة أسماء المدن والطرق فوق القمر الصناعي
+    L.tileLayer('https://arcgisonline.com{z}/{y}/{x}').addTo(map);
+
+    const drawnItems = new L.FeatureGroup();
+    const analysisLayer = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+    map.addLayer(analysisLayer);
+
+    // 2. أدوات الرسم
+    const drawControl = new L.Control.Draw({
+        draw: {
+            polyline: false, circle: false, circlemarker: false, marker: false,
+            polygon: { shapeOptions: { color: '#38bdf8', weight: 2 } },
+            rectangle: { shapeOptions: { color: '#38bdf8', weight: 2 } }
+        },
+        edit: { featureGroup: drawnItems }
+    });
+    map.addControl(drawControl);
+
+    let currentPolygon = null;
+
+    map.on(L.Draw.Event.CREATED, function (e) {
+        drawnItems.clearLayers();
+        analysisLayer.clearLayers();
+        currentPolygon = e.layer;
+        drawnItems.addLayer(currentPolygon);
+        document.getElementById('analyzeBtn').disabled = false;
+        document.getElementById('status').innerHTML = "✅ تم تحديد الأرض. اضغط على <strong>بدء المسح الحقيقي</strong> لجلب بيانات الأقمار الصناعية والارتفاعات.";
+    });
+
+    // الانتقال لإحداثيات محددة
+    function goToLocation() {
+        const val = document.getElementById('coordsInput').value.trim();
+        const parts = val.split(',');
+        if (parts.length === 2) {
+            const lat = parseFloat(parts[0]);
+            const lng = parseFloat(parts[1]);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                map.setView([lat, lng], 16);
+                return;
+            }
+        }
+        alert("يرجى إدخال الإحداثيات بشكل صحيح، مثال: 35.595, 45.140");
+    }
+
+    // التحقق من وجود نقطة داخل المضلع المرسوم
+    function isPointInPolygon(point, vs) {
+        const x = point[0], y = point[1];
+        let inside = false;
+        for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+            const xi = vs[i].lat, yi = vs[i].lng;
+            const xj = vs[j].lat, yj = vs[j].lng;
+            const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+            if (intersect) inside = !inside;
+        }
+        return inside;
+    }
+
+    // 3. المحرك الحقيقي للاتصال بخوادم الارتفاعات والمناخ
+    async function runRealAnalysis() {
+        if (!currentPolygon) return;
+        const statusEl = document.getElementById('status');
+        const btn = document.getElementById('analyzeBtn');
+        btn.disabled = true;
+        analysisLayer.clearLayers();
+
+        statusEl.innerHTML = "⏳ جاري توليد شبكة المسح الجغرافي والاتصال بقواعد بيانات الارتفاعات (DEM)...";
+
+        const bounds = currentPolygon.getBounds();
+        const latlngs = currentPolygon.getLatLngs()[0];
+        
+        // تقسيم الأرض إلى شبكة نقاط (8x8 = 64 نقطة مسح)
+        const gridSize = 8;
+        const latStep = (bounds.getNorth() - bounds.getSouth()) / gridSize;
+        const lngStep = (bounds.getEast() - bounds.getWest()) / gridSize;
+
+        let points = [];
+        for (let i = 0; i <= gridSize; i++) {
+            for (let j = 0; j <= gridSize; j++) {
+                const lat = bounds.getSouth() + (i * latStep);
+                const lng = bounds.getWest() + (j * lngStep);
+                if (isPointInPolygon([lat, lng], latlngs)) {
+                    points.push({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
+                }
+            }
+        }
+
+        if (points.length === 0) {
+            points.push({ lat: bounds.getCenter().lat, lng: bounds.getCenter().lng });
+        }
+
+        try {
+            // أ. جلب الارتفاعات الحقيقية من Open-Meteo Elevation API
+            const lats = points.map(p => p.lat).join(',');
+            const lngs = points.map(p => p.lng).join(',');
