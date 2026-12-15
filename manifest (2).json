@@ -1,0 +1,17 @@
+{
+  "name": "GeoHydro & Gem AI",
+  "short_name": "GeoHydro",
+  "description": "استكشاف المياه الجوفية والأحجار والمعادن والتراث",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#090d16",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
