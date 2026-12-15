@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0ea5e9">
-    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="./icon.png">
+    <link rel="apple-touch-icon" href="./icon.png">
+    <link rel="manifest" href="./manifest.json">
     <title>GeoHydro & Gem AI | المسح الجيولوجي والميداني</title>
     
     <link rel="stylesheet" href="https://unpkg.com" />
@@ -31,12 +33,12 @@
             display: flex; flex-direction: column; gap: 6px; z-index: 10;
         }
         .top-row { display: flex; justify-content: space-between; align-items: center; }
-        header h1 { margin: 0; font-size: 1rem; color: #38bdf8; }
+        header h1 { margin: 0; font-size: 0.98rem; color: #38bdf8; }
         
         .mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
         .tab-btn {
             background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 4px;
-            border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; text-align: center;
+            border-radius: 6px; font-size: 0.74rem; font-weight: bold; cursor: pointer; text-align: center;
         }
         .tab-btn.active[data-mode="water"] { background: var(--accent); color: #fff; border-color: var(--accent); }
         .tab-btn.active[data-mode="gems"] { background: var(--gem); color: #fff; border-color: var(--gem); }
@@ -50,7 +52,7 @@
         }
         .btn {
             background: var(--accent); color: #fff; border: none; padding: 6px 10px;
-            border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.78rem; white-space: nowrap;
+            border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.76rem; white-space: nowrap;
         }
         .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
         .btn-gps { background: #10b981; }
@@ -85,9 +87,8 @@
             display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem;
         }
 
-        /* نافذة مختبر الفحص الميداني */
         .modal {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
             z-index: 9999; justify-content: center; align-items: center; padding: 15px;
         }
         .modal-content {
@@ -111,8 +112,8 @@
     <div class="top-row">
         <h1>🛰️ GeoHydro & Gem AI</h1>
         <div style="display:flex; gap:4px;">
-            <button class="btn btn-lab" onclick="toggleModal(true)">🔬 مختبر الأحجار</button>
-            <button class="btn btn-topo" onclick="toggleMapLayer()">🗺️ طبقة الخريطة</button>
+            <button class="btn btn-lab" onclick="toggleModal(true)">🔬 المختبر</button>
+            <button class="btn btn-topo" onclick="toggleMapLayer()">🗺️ الخريطة</button>
             <button class="btn btn-gps" onclick="locateUser()">📍 موقعي</button>
         </div>
     </div>
@@ -120,7 +121,7 @@
     <div class="mode-tabs">
         <button class="tab-btn active" data-mode="water" onclick="setMode('water')">💧 المياه الجوفية</button>
         <button class="tab-btn" data-mode="gems" onclick="setMode('gems')">💎 الأحجار والصخور</button>
-        <button class="tab-btn" data-mode="minerals" onclick="setMode('minerals')">⛏️ المعادن والخامات</button>
+        <button class="tab-btn" data-mode="minerals" onclick="setMode('minerals')">⛏️ المعادن</button>
         <button class="tab-btn" data-mode="heritage" onclick="setMode('heritage')">🏛️ التراث والآثار</button>
     </div>
 
@@ -149,7 +150,7 @@
             <div class="badge" id="mainScore">-</div>
             <div id="statsContainer"></div>
             <div style="display: flex; gap: 6px; margin-top: 8px;">
-                <button class="btn" style="flex:1; background:#10b981;" onclick="saveCurrentSpot()">💾 حفظ النقطة</button>
+                <button class="btn" style="flex:1; background:#10b981;" onclick="saveCurrentSpot()">💾 حفظ</button>
                 <button class="btn" style="flex:1; background:#3b82f6;" onclick="openGoogleMaps()">🧭 خرائط جوجل</button>
                 <button class="btn" style="flex:1; background:#8b5cf6;" onclick="copyReport()">📋 نسخ</button>
             </div>
@@ -169,7 +170,6 @@
     </div>
 </div>
 
-<!-- نافذة مختبر الفحص الميداني للأحجار والصخور -->
 <div class="modal" id="labModal">
     <div class="modal-content">
         <div style="display:flex; justify-content:space-between; align-items:center;">
