@@ -1,86 +1,132 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GeoHydro AI - التحليل الهيدرولوجي الحقيقي للأراضي</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0ea5e9">
+    <link rel="manifest" href="manifest.json">
+    <title>GeoHydro & Gem AI | المسح الجيولوجي والميداني</title>
     
-    <!-- مكتبة الخرائط المفتوحة Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com" />
     <script src="https://unpkg.com"></script>
-    
-    <!-- مكتبة الرسم على الخرائط -->
     <link rel="stylesheet" href="https://cloudflare.com" />
     <script src="https://cloudflare.com"></script>
 
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
+            --bg-dark: #090d16;
+            --panel-bg: #131b2e;
+            --card-bg: #0f1626;
             --accent: #0ea5e9;
+            --gem: #a855f7;
+            --mineral: #f59e0b;
+            --heritage: #10b981;
             --text-main: #f8fafc;
-            --text-muted: #94a3b8;
         }
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background: var(--bg-dark); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; }
+        body { margin: 0; background: var(--bg-dark); color: var(--text-main); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
         
         header {
-            background: var(--panel-bg); padding: 12px 20px; border-bottom: 1px solid #334155;
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+            background: var(--panel-bg); padding: 8px 12px; border-bottom: 1px solid #26334d;
+            display: flex; flex-direction: column; gap: 6px; z-index: 10;
         }
-        header h1 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+        .top-row { display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 1rem; color: #38bdf8; }
         
-        .search-box { display: flex; gap: 8px; }
+        .mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+        .tab-btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 4px;
+            border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; text-align: center;
+        }
+        .tab-btn.active[data-mode="water"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .tab-btn.active[data-mode="gems"] { background: var(--gem); color: #fff; border-color: var(--gem); }
+        .tab-btn.active[data-mode="minerals"] { background: var(--mineral); color: #000; border-color: var(--mineral); }
+        .tab-btn.active[data-mode="heritage"] { background: var(--heritage); color: #fff; border-color: var(--heritage); }
+
+        .search-bar { display: flex; gap: 5px; }
         input {
-            background: #0f172a; border: 1px solid #475569; color: white;
-            padding: 8px 12px; border-radius: 6px; width: 220px;
+            background: var(--bg-dark); border: 1px solid #334155; color: #fff;
+            padding: 6px 10px; border-radius: 6px; flex: 1; font-size: 0.82rem;
         }
-        button {
-            background: var(--accent); color: white; border: none; padding: 8px 16px;
-            border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        .btn {
+            background: var(--accent); color: #fff; border: none; padding: 6px 10px;
+            border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.78rem; white-space: nowrap;
         }
-        button:hover { background: #0284c7; }
-        button:disabled { background: #475569; cursor: not-allowed; }
+        .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+        .btn-gps { background: #10b981; }
+        .btn-topo { background: #475569; }
         .btn-danger { background: #ef4444; }
-        .btn-danger:hover { background: #dc2626; }
+        .btn-lab { background: #7e22ce; }
 
         .main-container { display: flex; flex: 1; overflow: hidden; }
-        #map { flex: 1; height: 100%; z-index: 1; }
+        #map { flex: 1; width: 100%; height: 100%; z-index: 1; background: #05080f; }
         
         .sidebar {
-            width: 360px; background: var(--panel-bg); padding: 20px;
-            overflow-y: auto; border-right: 1px solid #334155; display: flex; flex-direction: column; gap: 15px;
+            width: 380px; background: var(--panel-bg); padding: 12px;
+            overflow-y: auto; border-right: 1px solid #26334d; display: flex; flex-direction: column; gap: 10px; z-index: 2;
         }
-        .card {
-            background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155;
-        }
-        .card h3 { margin: 0 0 10px 0; font-size: 1rem; color: #38bdf8; }
-        .stat-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
-        .stat-val { font-weight: bold; color: #e2e8f0; }
+        .card { background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid #26334d; }
+        .card h3 { margin: 0 0 8px 0; font-size: 0.88rem; color: #38bdf8; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.8rem; border-bottom: 1px dashed #1e293b; padding-bottom: 3px; }
+        .stat-val { font-weight: bold; color: #f1f5f9; }
         
-        .legend { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
-        .legend-item { display: flex; align-items: center; gap: 8px; }
-        .color-box { width: 16px; height: 16px; border-radius: 4px; }
+        .badge {
+            padding: 6px; border-radius: 6px; text-align: center; font-weight: bold;
+            font-size: 0.82rem; margin-bottom: 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid var(--accent);
+        }
 
         #status {
-            padding: 10px; border-radius: 6px; background: rgba(14, 165, 233, 0.15);
-            border: 1px solid var(--accent); font-size: 0.85rem; line-height: 1.5;
+            padding: 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.1);
+            border: 1px solid #0284c7; font-size: 0.78rem; line-height: 1.4;
         }
+
+        .saved-item {
+            background: #1e293b; padding: 6px 8px; border-radius: 5px; margin-bottom: 5px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem;
+        }
+
+        /* نافذة مختبر الفحص الميداني */
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            z-index: 9999; justify-content: center; align-items: center; padding: 15px;
+        }
+        .modal-content {
+            background: var(--panel-bg); border: 1px solid #475569; border-radius: 10px;
+            max-width: 500px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 15px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 8px; }
+        th, td { border: 1px solid #334155; padding: 6px; text-align: right; }
+        th { background: #0f172a; color: #38bdf8; }
 
         @media (max-width: 768px) {
             .main-container { flex-direction: column; }
-            .sidebar { width: 100%; height: 45%; border-right: none; border-top: 1px solid #334155; }
+            #map { height: 50%; flex: none; }
+            .sidebar { width: 100%; height: 50%; border-right: none; border-top: 1px solid #26334d; }
         }
     </style>
 </head>
 <body>
 
 <header>
-    <h1>🛰️ GeoHydro AI | مسح المياه والتضاريس الحقيقي</h1>
-    <div class="search-box">
-        <input type="text" id="coordsInput" placeholder="إحداثيات (مثال: 35.59, 45.14)">
-        <button onclick="goToLocation()">انتقال</button>
+    <div class="top-row">
+        <h1>🛰️ GeoHydro & Gem AI</h1>
+        <div style="display:flex; gap:4px;">
+            <button class="btn btn-lab" onclick="toggleModal(true)">🔬 مختبر الأحجار</button>
+            <button class="btn btn-topo" onclick="toggleMapLayer()">🗺️ طبقة الخريطة</button>
+            <button class="btn btn-gps" onclick="locateUser()">📍 موقعي</button>
+        </div>
+    </div>
+
+    <div class="mode-tabs">
+        <button class="tab-btn active" data-mode="water" onclick="setMode('water')">💧 المياه الجوفية</button>
+        <button class="tab-btn" data-mode="gems" onclick="setMode('gems')">💎 الأحجار والصخور</button>
+        <button class="tab-btn" data-mode="minerals" onclick="setMode('minerals')">⛏️ المعادن والخامات</button>
+        <button class="tab-btn" data-mode="heritage" onclick="setMode('heritage')">🏛️ التراث والآثار</button>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="اكتب اسم المنطقة (مثال: بازيان، السليمانية) أو الإحداثيات...">
+        <button class="btn" onclick="smartSearch()">بحث</button>
     </div>
 </header>
 
@@ -89,136 +135,68 @@
     
     <div class="sidebar">
         <div id="status">
-            <strong>الخطوة 1:</strong> استخدم أداة المضلع (⬠) أعلى يسار الخريطة لرسم حدود قطعة الأرض التي تريد فحصها.
+            <strong>الوضع الحالي: تحليل المياه الجوفية 💧</strong><br>
+            استخدم أداة المضلع (⬠) أو المربع (⬛) يسار الخريطة لتحديد الأرض، ثم اضغط بدء المسح.
         </div>
 
-        <div style="display: flex; gap: 8px;">
-            <button id="analyzeBtn" onclick="runRealAnalysis()" disabled style="flex: 1;">🔍 بدء المسح الحقيقي</button>
-            <button class="btn-danger" onclick="clearAll()">مسح</button>
+        <div style="display: flex; gap: 6px;">
+            <button id="analyzeBtn" class="btn" onclick="runAnalysis()" disabled style="flex: 1;">🔍 بدء المسح الحقيقي</button>
+            <button class="btn btn-danger" onclick="clearAll()">مسح</button>
         </div>
 
         <div class="card" id="resultsCard" style="display: none;">
-            <h3>📊 نتائج التحليل الجيولوجي والهيدرولوجي</h3>
-            <div class="stat-row"><span>أعلى ارتفاع بالأرض:</span> <span class="stat-val" id="maxElev">-</span></div>
-            <div class="stat-row"><span>أدنى نقطة (حوض التجمع):</span> <span class="stat-val" id="minElev">-</span></div>
-            <div class="stat-row"><span>فرق المنسوب (الانحدار):</span> <span class="stat-val" id="elevDiff">-</span></div>
-            <div class="stat-row"><span>رطوبة التربة العميقة الحالية:</span> <span class="stat-val" id="soilMoisture">-</span></div>
-            <div class="stat-row"><span>إحداثيات أفضل نقطة للحفر:</span> <span class="stat-val" id="bestPoint" style="color:#22c55e;">-</span></div>
+            <h3 id="reportTitle">📊 التقرير الميداني</h3>
+            <div class="badge" id="mainScore">-</div>
+            <div id="statsContainer"></div>
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+                <button class="btn" style="flex:1; background:#10b981;" onclick="saveCurrentSpot()">💾 حفظ النقطة</button>
+                <button class="btn" style="flex:1; background:#3b82f6;" onclick="openGoogleMaps()">🧭 خرائط جوجل</button>
+                <button class="btn" style="flex:1; background:#8b5cf6;" onclick="copyReport()">📋 نسخ</button>
+            </div>
+        </div>
+
+        <div class="card" id="geoGuideCard">
+            <h3>⛰️ التوجيه الجيولوجي للمنطقة</h3>
+            <p id="geoGuideText" style="font-size: 0.78rem; color: #cbd5e1; margin: 0; line-height: 1.5;">
+                في الطيات الجبلية الرسوبية (مثل بازيان وزاغروس)، تتركز المياه في الأحواض المنخفضة، بينما تتجمع أحجار العقيق والكوارتز في منعطفات الأودية ومجاري السيول القديمة.
+            </p>
         </div>
 
         <div class="card">
-            <h3>🎨 دليل ألوان الاحتمالية</h3>
-            <div class="legend">
-                <div class="legend-item"><div class="color-box" style="background: #1d4ed8;"></div> احتمالية عالية جداً (حوض تجمع مياه/وادي)</div>
-                <div class="legend-item"><div class="color-box" style="background: #0ea5e9;"></div> احتمالية متوسطة (مسار انحدار مائي)</div>
-                <div class="legend-item"><div class="color-box" style="background: #eab308;"></div> احتمالية منخفضة (أرض مستوية مرتفعة)</div>
-                <div class="legend-item"><div class="color-box" style="background: #ef4444;"></div> منطقة جافة / قمة مرتفعة (تصريف سريع)</div>
-            </div>
+            <h3>📌 النقاط المحفوظة في هاتفك</h3>
+            <div id="savedList" style="font-size: 0.78rem; color: #94a3b8;">لا توجد نقاط محفوظة بعد.</div>
         </div>
     </div>
 </div>
 
-<script>
-    // 1. تهيئة الخريطة بصور الأقمار الصناعية الحقيقية من Esri (تبدأ عند إحداثيات بازيان/السليمانية)
-    const map = L.map('map').setView([35.595, 45.140], 14);
-    
-    L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
-        attribution: 'Esri Satellite Imagery & Open-Meteo DEM',
-        maxZoom: 19
-    }).addTo(map);
-
-    // طبقة أسماء المدن والطرق فوق القمر الصناعي
-    L.tileLayer('https://arcgisonline.com{z}/{y}/{x}').addTo(map);
-
-    const drawnItems = new L.FeatureGroup();
-    const analysisLayer = new L.FeatureGroup();
-    map.addLayer(drawnItems);
-    map.addLayer(analysisLayer);
-
-    // 2. أدوات الرسم
-    const drawControl = new L.Control.Draw({
-        draw: {
-            polyline: false, circle: false, circlemarker: false, marker: false,
-            polygon: { shapeOptions: { color: '#38bdf8', weight: 2 } },
-            rectangle: { shapeOptions: { color: '#38bdf8', weight: 2 } }
-        },
-        edit: { featureGroup: drawnItems }
-    });
-    map.addControl(drawControl);
-
-    let currentPolygon = null;
-
-    map.on(L.Draw.Event.CREATED, function (e) {
-        drawnItems.clearLayers();
-        analysisLayer.clearLayers();
-        currentPolygon = e.layer;
-        drawnItems.addLayer(currentPolygon);
-        document.getElementById('analyzeBtn').disabled = false;
-        document.getElementById('status').innerHTML = "✅ تم تحديد الأرض. اضغط على <strong>بدء المسح الحقيقي</strong> لجلب بيانات الأقمار الصناعية والارتفاعات.";
-    });
-
-    // الانتقال لإحداثيات محددة
-    function goToLocation() {
-        const val = document.getElementById('coordsInput').value.trim();
-        const parts = val.split(',');
-        if (parts.length === 2) {
-            const lat = parseFloat(parts[0]);
-            const lng = parseFloat(parts[1]);
-            if (!isNaN(lat) && !isNaN(lng)) {
-                map.setView([lat, lng], 16);
-                return;
-            }
-        }
-        alert("يرجى إدخال الإحداثيات بشكل صحيح، مثال: 35.595, 45.140");
-    }
-
-    // التحقق من وجود نقطة داخل المضلع المرسوم
-    function isPointInPolygon(point, vs) {
-        const x = point[0], y = point[1];
-        let inside = false;
-        for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
-            const xi = vs[i].lat, yi = vs[i].lng;
-            const xj = vs[j].lat, yj = vs[j].lng;
-            const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
-            if (intersect) inside = !inside;
-        }
-        return inside;
-    }
-
-    // 3. المحرك الحقيقي للاتصال بخوادم الارتفاعات والمناخ
-    async function runRealAnalysis() {
-        if (!currentPolygon) return;
-        const statusEl = document.getElementById('status');
-        const btn = document.getElementById('analyzeBtn');
-        btn.disabled = true;
-        analysisLayer.clearLayers();
-
-        statusEl.innerHTML = "⏳ جاري توليد شبكة المسح الجغرافي والاتصال بقواعد بيانات الارتفاعات (DEM)...";
-
-        const bounds = currentPolygon.getBounds();
-        const latlngs = currentPolygon.getLatLngs()[0];
-        
-        // تقسيم الأرض إلى شبكة نقاط (8x8 = 64 نقطة مسح)
-        const gridSize = 8;
-        const latStep = (bounds.getNorth() - bounds.getSouth()) / gridSize;
-        const lngStep = (bounds.getEast() - bounds.getWest()) / gridSize;
-
-        let points = [];
-        for (let i = 0; i <= gridSize; i++) {
-            for (let j = 0; j <= gridSize; j++) {
-                const lat = bounds.getSouth() + (i * latStep);
-                const lng = bounds.getWest() + (j * lngStep);
-                if (isPointInPolygon([lat, lng], latlngs)) {
-                    points.push({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
-                }
-            }
-        }
-
-        if (points.length === 0) {
-            points.push({ lat: bounds.getCenter().lat, lng: bounds.getCenter().lng });
-        }
-
-        try {
-            // أ. جلب الارتفاعات الحقيقية من Open-Meteo Elevation API
-            const lats = points.map(p => p.lat).join(',');
-            const lngs = points.map(p => p.lng).join(',');
+<!-- نافذة مختبر الفحص الميداني للأحجار والصخور -->
+<div class="modal" id="labModal">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:#c084fc;">🔬 دليل الفحص الميداني للصخور والأحجار</h3>
+            <button class="btn btn-danger" onclick="toggleModal(false)">إغلاق</button>
+        </div>
+        <p style="font-size:0.78rem; color:#cbd5e1;">استخدم هذه الاختبارات البسيطة في الميدان لتمييز الحجر الذي تجده:</p>
+        <table>
+            <tr>
+                <th>الحجر / المعدن</th>
+                <th>اختبار الخدش (الصلادة)</th>
+                <th>الاختبار الميداني</th>
+            </tr>
+            <tr>
+                <td><strong>العقيق (Agate)</strong></td>
+                <td>صلب جداً (7) - يخدش الزجاج ولا يتأثر بالسكين</td>
+                <td>نصف شفاف عند تسليط ضوء الهاتف، خطوط دائرية</td>
+            </tr>
+            <tr>
+                <td><strong>الكوارتز (Quartz)</strong></td>
+                <td>صلب جداً (7) - يخدش الفولاذ والزجاج</td>
+                <td>بلورات سداسية أو كتلة زجاجية لا تتفاعل مع الخل</td>
+            </tr>
+            <tr>
+                <td><strong>الكالسيت (Calcite)</strong></td>
+                <td>متوسط (3) - يُخدش بسهولة بالسكين</td>
+                <td>يفور ويُصدر فقاعات عند وضع قطرة خل أبيض عليه</td>
+            </tr>
+            <tr>
+                
